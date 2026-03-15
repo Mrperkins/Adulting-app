@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", serif;
+}
+
+@layer base {
+  body {
+    @apply bg-[#fdfcfb] text-[#2d2d2d] font-sans antialiased;
+  }
+}
+
+.glass-card {
+  @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-sm rounded-3xl;
+}
+
+.btn-primary {
+  @apply bg-[#5A5A40] text-white rounded-full px-6 py-3 font-medium transition-all hover:bg-[#4a4a35] active:scale-95;
+}
+
+.btn-secondary {
+  @apply bg-white border border-[#5A5A40]/20 text-[#5A5A40] rounded-full px-6 py-3 font-medium transition-all hover:bg-[#f5f5f0] active:scale-95;
+}
