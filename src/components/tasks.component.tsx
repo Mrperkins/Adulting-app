@@ -22,10 +22,17 @@ interface Task {
 }
 
 export const Tasks: React.FC = () => {
+  const today = new Date();
+  const fmtDate = (offset: number) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() + offset);
+    return d.toISOString().split('T')[0];
+  };
+
   const [tasks, setTasks] = useState<Task[]>([
-    { id: '1', title: 'Call the dentist', completed: false, category: 'Health', dueDate: '2024-03-20', priority: 'high' },
+    { id: '1', title: 'Call the dentist', completed: false, category: 'Health', dueDate: fmtDate(2), priority: 'high' },
     { id: '2', title: 'Buy groceries', completed: true, category: 'Errands', priority: 'medium' },
-    { id: '3', title: 'Pay electricity bill', completed: false, category: 'Finance', dueDate: '2024-03-22', priority: 'high' },
+    { id: '3', title: 'Pay electricity bill', completed: false, category: 'Finance', dueDate: fmtDate(4), priority: 'high' },
     { id: '4', title: 'Water the plants', completed: false, category: 'Home', priority: 'low' },
   ]);
 

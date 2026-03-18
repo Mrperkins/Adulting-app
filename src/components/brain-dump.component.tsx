@@ -9,19 +9,24 @@ import {
   Sparkles
 } from 'lucide-react';
 
+interface Note {
+  id: string;
+  text: string;
+}
+
 export const BrainDump: React.FC = () => {
-  const [notes, setNotes] = useState<string[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [currentNote, setCurrentNote] = useState('');
 
   const addNote = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentNote.trim()) return;
-    setNotes([currentNote, ...notes]);
+    setNotes([{ id: `${Date.now()}-${Math.random()}`, text: currentNote }, ...notes]);
     setCurrentNote('');
   };
 
-  const removeNote = (index: number) => {
-    setNotes(notes.filter((_, i) => i !== index));
+  const removeNote = (id: string) => {
+    setNotes(notes.filter((n) => n.id !== id));
   };
 
   return (
@@ -60,9 +65,9 @@ export const BrainDump: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <AnimatePresence>
-          {notes.map((note, i) => (
+          {notes.map((note) => (
             <motion.div
-              key={i}
+              key={note.id}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
@@ -70,14 +75,14 @@ export const BrainDump: React.FC = () => {
             >
               <div className="flex items-start justify-between mb-4">
                 <StickyNote size={20} className="text-[#5A5A40]/20" />
-                <button 
-                  onClick={() => removeNote(i)}
+                <button
+                  onClick={() => removeNote(note.id)}
                   className="p-1 text-[#5A5A40]/20 hover:text-red-400 transition-colors"
                 >
                   <Trash2 size={16} />
                 </button>
               </div>
-              <p className="text-[#5A5A40] leading-relaxed">{note}</p>
+              <p className="text-[#5A5A40] leading-relaxed">{note.text}</p>
               
               <div className="mt-6 pt-4 border-t border-[#5A5A40]/5 flex justify-between items-center">
                 <button className="text-[10px] font-bold uppercase tracking-widest text-[#5A5A40]/40 hover:text-[#5A5A40] transition-colors flex items-center gap-1">

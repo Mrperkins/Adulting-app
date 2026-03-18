@@ -17,29 +17,28 @@ export const FocusMode: React.FC = () => {
   const [isMuted, setIsMuted] = useState(false);
 
   useEffect(() => {
-    let interval: any = null;
-    if (isActive && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft((time) => time - 1);
-      }, 1000);
-    } else if (timeLeft === 0) {
-      setIsActive(false);
-      // Play sound if not muted
-      if (!isMuted) {
-        const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-        audio.play().catch(() => {});
-      }
-      // Switch mode
-      if (mode === 'focus') {
-        setMode('break');
-        setTimeLeft(5 * 60);
-      } else {
-        setMode('focus');
-        setTimeLeft(25 * 60);
-      }
-    }
+    if (!isActive || timeLeft <= 0) return;
+    const interval = setInterval(() => {
+      setTimeLeft((time) => time - 1);
+    }, 1000);
     return () => clearInterval(interval);
-  }, [isActive, timeLeft, mode, isMuted]);
+  }, [isActive, timeLeft]);
+
+  useEffect(() => {
+    if (timeLeft !== 0) return;
+    setIsActive(false);
+    if (!isMuted) {
+      const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+      audio.play().catch(() => {});
+    }
+    if (mode === 'focus') {
+      setMode('break');
+      setTimeLeft(5 * 60);
+    } else {
+      setMode('focus');
+      setTimeLeft(25 * 60);
+    }
+  }, [timeLeft, mode, isMuted]);
 
   const toggleTimer = () => setIsActive(!isActive);
   

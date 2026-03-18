@@ -12,10 +12,18 @@ import {
 } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
 
+interface ScanResult {
+  brand?: string;
+  type?: string;
+  tips?: string[];
+  manualAdvice?: string;
+  error?: string;
+}
+
 export const ApplianceScanner: React.FC = () => {
   const [image, setImage] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<ScanResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,7 +59,12 @@ export const ApplianceScanner: React.FC = () => {
         config: { responseMimeType: "application/json" }
       });
       
-      const data = JSON.parse(response.text || '{}');
+      let data: ScanResult;
+      try {
+        data = JSON.parse(response.text || '{}');
+      } catch {
+        data = { error: "Could not parse appliance data. Try a clearer photo." };
+      }
       setResult(data);
     } catch (error) {
       console.error("Scan Error:", error);

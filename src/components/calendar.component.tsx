@@ -35,8 +35,8 @@ export const Calendar: React.FC = () => {
           <p className="text-[#5A5A40]/60 mt-1">Visualize your time. Breathe through the busy days.</p>
         </div>
         <div className="flex items-center gap-4 bg-white p-2 rounded-2xl border border-[#5A5A40]/10 shadow-sm">
-          <button 
-            onClick={() => setCurrentDate(new Date(currentDate.setMonth(currentDate.getMonth() - 1)))}
+          <button
+            onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}
             className="p-2 hover:bg-[#f5f5f0] rounded-xl transition-colors"
           >
             <ChevronLeft size={20} />
@@ -44,8 +44,8 @@ export const Calendar: React.FC = () => {
           <span className="font-serif text-xl font-bold text-[#5A5A40] min-w-[140px] text-center">
             {monthName} {year}
           </span>
-          <button 
-            onClick={() => setCurrentDate(new Date(currentDate.setMonth(currentDate.getMonth() + 1)))}
+          <button
+            onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}
             className="p-2 hover:bg-[#f5f5f0] rounded-xl transition-colors"
           >
             <ChevronRight size={20} />
