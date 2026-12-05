@@ -1,20 +1,28 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# ADULTING_OS
 
-# Run and deploy your AI Studio app
+A personal operating system for life admin and follow-through, designed for ADHD brains: one locked commitment a
+day, help getting unstuck, a capped project carousel, and source-grounded care for the physical things you own.
 
-This contains everything you need to run your app locally.
+Three looks: **Elevated**, **Calm** and **HACKER_OS**. Mobile-first and installable.
 
-View your app in AI Studio: https://ai.studio/apps/e938a3f4-f691-4883-a62d-9c8525f72bd2
+- **Now:** energy check, Daily Commitment Lock, Focus Lock timer, Unstuck Protocol, capacity-aware task list, essential mode
+- **Plan:** week schedule with reminders, tasks (recurring, essential), Project Carousel and the Hangar, routines
+- **My life:** progress, Life Packs, life balance, assets with manuals, cited maintenance, service history, recalls, safe troubleshooting
+- **Coach:** tone, check-in times, barrier patterns
+- **Capture:** one tap from anywhere, with dictation
 
-## Run Locally
+Stack: React + TypeScript (Vite), Supabase (Postgres, Auth, Storage), Vercel functions, Gemini (server-side only),
+NHTSA and CPSC public APIs, Web Push.
 
-**Prerequisites:**  Node.js
+- Deploy: [`docs/DEPLOY.md`](docs/DEPLOY.md)
+- What's built and what's next: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- How it fits together: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Audit of the earlier versions: [`docs/AUDIT.md`](docs/AUDIT.md)
+- Design reference: [`docs/design/adulting-os-v4-mockup.html`](docs/design/adulting-os-v4-mockup.html)
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm install
+cp .env.example .env.local   # fill in values
+npm run dev                  # app on :5173 (use `vercel dev` to run /api locally too)
+npm test && npm run test:sql && npm run typecheck
+```
