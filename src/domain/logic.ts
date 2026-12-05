@@ -188,15 +188,16 @@ export function groundedItems(raw: unknown, pages: string[]): { kept: ProposedIt
 /* ---------------- Safety screening for troubleshooting ---------------- */
 
 const HAZARD_PATTERNS: [RegExp, string][] = [
-  [/\bsmoke|smoking\b/, 'smoke'],
-  [/\bburn(ing|t)? smell|smells? (like )?burn/, 'burning smell'],
-  [/\bfire|flame|spark(s|ing)?\b/, 'fire or sparks'],
-  [/\bgas (smell|leak|odor)|smell(s)? (like )?gas|rotten egg/, 'gas'],
-  [/carbon monoxide|\bco alarm|co detector (is )?(going off|beeping)/, 'carbon monoxide'],
-  [/\bshock(ed)?\b|electrocut|exposed wire|melted (plug|wire|outlet)/, 'electrical'],
-  [/brakes? (fail|not working|went out|feel(s)? spongy|grinding)|steering (lock|fail)|airbag light/, 'vehicle safety system'],
-  [/\bflood(ing)?\b|water (near|on|in) (the )?(outlet|panel|electrical)/, 'water and electricity'],
-  [/\bchild\b.*(swallow|choke)|chok(e|ing)/, 'choking'],
+  [/\bsmok(e|es|ing|ey|y)\b/, 'smoke'],
+  [/\b(burn(ing|t|s)?|scorch(ed|ing)?|singe(d)?)\b/, 'burning'],
+  [/\b(melt(ed|ing|s)?)\b/, 'melting'],
+  [/\b(fire|flames?|spark(s|ing|ed)?|arcing)\b/, 'fire or sparks'],
+  [/\bgas (smell|leak|odou?r)|\bleak(ing|s)? gas|smell(s|ing)? (of |like )?(natural )?gas|rotten eggs?|propane/, 'gas'],
+  [/carbon monoxide|\bco (alarm|detector)/, 'carbon monoxide'],
+  [/\bshock(ed|ing)?\b|electrocut|exposed wires?|frayed (cord|wire)|melted (plug|wire|outlet)|outlet (is )?hot/, 'electrical'],
+  [/brakes? (fail|failed|failing|not working|went out|feel(s)? spongy|grinding|pedal (goes|went) to the floor)|steering (lock|fail|went out)|airbag (light|warning)|wheel (came|is coming) (off|loose)/, 'vehicle safety system'],
+  [/\bflood(ed|ing)?\b|water (near|on|in|around) (the )?(outlet|panel|breaker|electrical|wiring)/, 'water and electricity'],
+  [/\bswallow(ed)?\b.*(battery|magnet)|button battery|chok(e|ed|ing)/, 'choking or swallowing'],
 ];
 
 export function screenHazard(text: string): { hazard: boolean; matched: string[] } {

@@ -183,3 +183,18 @@ export function ErrorCard({ error, retry }: { error: unknown; retry?: () => void
     </div>
   );
 }
+
+/**
+ * Open a link we only get after an async call (e.g. a signed file URL). Phones block popups that
+ * aren't opened directly from a tap, so open the tab first, then point it at the URL.
+ */
+export async function openAfter(getUrl: () => Promise<string>): Promise<void> {
+  const w = window.open('', '_blank');
+  try {
+    const url = await getUrl();
+    if (w) { w.opener = null; w.location.href = url; } else window.location.href = url;
+  } catch (e) {
+    w?.close();
+    throw e;
+  }
+}

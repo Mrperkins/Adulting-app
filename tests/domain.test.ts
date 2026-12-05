@@ -110,6 +110,15 @@ describe('safety screen', () => {
     expect(screenHazard('I smell gas near the stove').matched).toContain('gas');
     expect(screenHazard('brakes feel spongy').hazard).toBe(true);
     expect(screenHazard('Dishwasher shows error E24 and will not drain').hazard).toBe(false);
+    // Phrasings found in testing that the first version missed
+    expect(screenHazard('Smells like something is burning near the engine').hazard).toBe(true);
+    expect(screenHazard('it smells of gas in the kitchen').matched).toContain('gas');
+    expect(screenHazard('the plug looks melted').hazard).toBe(true);
+    expect(screenHazard('outlet is hot to the touch').hazard).toBe(true);
+    // Ordinary words that must not trigger a stop
+    expect(screenHazard('The stove burner will not light').hazard).toBe(false);
+    expect(screenHazard('Gas mileage dropped after the oil change').hazard).toBe(false);
+    expect(screenHazard('Dryer takes two cycles to dry towels').hazard).toBe(false);
   });
 });
 

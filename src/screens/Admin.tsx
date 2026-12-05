@@ -7,7 +7,7 @@ import { addDays, daysBetween } from '../domain/logic';
 import {
   assetActions, protocolActions, subscriptionActions, taskActions, useAction, useProtocolRuns, useSubscriptions, useToday, useVault, vaultActions,
 } from '../data/hooks';
-import { ErrorCard, Header, Icon, Loading, Sheet, useFeedback, useRunner } from '../ui/kit';
+import { ErrorCard, Header, Icon, Loading, Sheet, openAfter, useFeedback, useRunner } from '../ui/kit';
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const Back = () => <Link className="btn line small" to="/life"><Icon name="back" size={16} />My life</Link>;
@@ -27,7 +27,7 @@ export function Vault() {
   const [editing, setEditing] = useState<VaultDocument | null>(null);
   const { busy, run } = useRunner();
   const docs = useMemo(() => sortVault(vault.data ?? []), [vault.data]);
-  const open = (d: VaultDocument) => run(async () => { window.open(await assetActions.openDocument(d.storage_path!), '_blank', 'noopener'); });
+  const open = (d: VaultDocument) => run(() => openAfter(() => assetActions.openDocument(d.storage_path!)));
 
   return (
     <div className="enter">
@@ -40,15 +40,17 @@ export function Vault() {
           {docs.length ? docs.map((d) => {
             const s = vaultStatus(d, today);
             return (
-              <div key={d.id} className="row">
+              <div key={d.id} className="row" style={{ alignItems: 'flex-start' }}>
                 <span className="ticon"><Icon name="file" size={19} /></span>
                 <div className="grow">
                   <div>{d.title}</div>
                   <div className="meta">{KIND_LABEL[d.kind as VaultKind] ?? 'Document'}{d.storage_path ? ' · file saved' : ''}</div>
+                  <span className={`tag ${toneOf(s.status)}`} style={{ marginTop: 6 }}>{s.label}</span>
                 </div>
-                <span className={`tag ${toneOf(s.status)}`}>{s.label}</span>
-                {d.storage_path && <button className="btn line small" disabled={busy} onClick={() => open(d)}>Open</button>}
-                <button className="btn line small" onClick={() => setEditing(d)}>Edit</button>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {d.storage_path && <button className="btn line small" disabled={busy} onClick={() => open(d)}>Open</button>}
+                  <button className="btn line small" onClick={() => setEditing(d)}>Edit</button>
+                </div>
               </div>
             );
           }) : <div className="list-empty">Start with the things that hurt to lose track of: license, insurance cards, lease.</div>}

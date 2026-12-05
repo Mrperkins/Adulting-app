@@ -5,7 +5,7 @@ import type { IntervalUnit, MaintenanceItem, Profile } from '../domain/types';
 import { maintenanceStatus, screenHazard } from '../domain/logic';
 import { assetActions, taskActions, useAction, useAsset, useToday, type AssetBundle } from '../data/hooks';
 import { api, health } from '../lib/api';
-import { ErrorCard, Header, Icon, Loading, Sheet, useFeedback, useRunner } from '../ui/kit';
+import { ErrorCard, Header, Icon, Loading, Sheet, openAfter, useFeedback, useRunner } from '../ui/kit';
 import { CATEGORY_ICON, CATEGORY_LABEL } from './Assets';
 
 function every(m: Pick<MaintenanceItem, 'interval_value' | 'interval_unit'>): string {
@@ -155,7 +155,7 @@ function Manuals({ bundle, ai }: { bundle: AssetBundle; ai: boolean }) {
     refresh.mutate(undefined);
     if (ai) await read(doc.id);
   });
-  const open = (path: string) => run(async () => { window.open(await assetActions.openDocument(path), '_blank', 'noopener'); });
+  const open = (path: string) => run(() => openAfter(() => assetActions.openDocument(path)));
 
   return (
     <div className="card">

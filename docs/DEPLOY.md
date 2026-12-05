@@ -47,3 +47,5 @@ notifications). Settings (gear) → turn on **Notifications on this device**.
 
 - `npm test` (API + domain), `npm run test:sql` (database, needs local Postgres), `npm run typecheck`.
 - UI smoke test: see the header of `tests/e2e/smoke.py`.
+- Full-stack test as a real user (62 checks against real Postgres, RLS, triggers, storage and the /api handlers):
+  `npm run build:stack && npm run test:stack &` then `python3 tests/e2e/fullstack.py` (needs Python Playwright).
