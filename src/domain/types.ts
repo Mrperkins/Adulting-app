@@ -19,6 +19,7 @@ export interface Profile {
   checkin_midday: string;
   checkin_evening: string;
   onboarded: boolean;
+  reward_budget_monthly: number | null;
 }
 
 export interface Recurrence {
@@ -213,4 +214,21 @@ export interface ProtocolRun {
   target_date: string;
   status: 'active' | 'done' | 'cancelled';
   created_at: string;
+}
+
+export interface Reward {
+  id: string;
+  title: string;
+  kind: 'free' | 'paid';
+  est_cost: number | null;
+  archived: boolean;
+}
+
+export interface RewardClaim {
+  id: string;
+  milestone: number;
+  reward_id: string | null;
+  reward_title: string;
+  est_cost: number | null;
+  claimed_at: string;
 }

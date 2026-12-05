@@ -142,7 +142,7 @@ export function SettingsSheet({ profile, onClose }: { profile: Profile; onClose:
       <div style={{ marginTop: 14 }}>
         <Toggle title="Calm motion" meta="Turns off animations" on={profile.calm_motion} onChange={(v) => update.mutate({ calm_motion: v })} />
         <Toggle title="Show me less" meta="Only 2 tasks under the main one" on={profile.show_less} onChange={(v) => update.mutate({ show_less: v })} />
-        <Toggle title="XP and levels" meta="Optional. Streaks still count either way." on={profile.gamification} onChange={(v) => update.mutate({ gamification: v })} />
+        <Toggle title="XP, levels and rewards" meta="Optional. Streaks still count either way." on={profile.gamification} onChange={(v) => update.mutate({ gamification: v })} />
         <div className="toggle">
           <div><div>Notifications on this device</div><div className="meta">{pushMeta}</div></div>
           {(push === 'on' || push === 'off') && <button className={`sw ${push === 'on' ? 'on' : ''}`} role="switch" aria-checked={push === 'on'} aria-label="Notifications" disabled={busy} onClick={togglePush} />}

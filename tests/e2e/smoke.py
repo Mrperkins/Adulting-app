@@ -23,7 +23,7 @@ db = {
                   'life_packs': [], 'checkin_midday': '12:30:00', 'checkin_evening': '20:00:00', 'onboarded': False}],
     'tasks': [], 'commitments': [], 'projects': [], 'routines': [], 'events': [], 'captures': [], 'xp_events': [],
     'barrier_logs': [], 'assets': [], 'maintenance_items': [], 'service_records': [], 'recalls': [], 'asset_documents': [],
-    'push_subscriptions': [],
+    'push_subscriptions': [], 'rewards': [], 'reward_claims': [], 'subscriptions': [], 'protocol_runs': [],
 }
 calls = []
 
@@ -44,6 +44,8 @@ def match(row, params):
     return True
 
 def rpc(fn, body):
+    if fn == 'lifetime_xp':
+        return sum(e['amount'] for e in db['xp_events'])
     if fn == 'commitment_streak':
         return len([c for c in db['commitments'] if c['status'] == 'done'])
     if fn == 'complete_task':
@@ -148,10 +150,13 @@ async def main():
         await shot('01-onboarding')
         await pg.get_by_role('button', name='Continue').click()
         await pg.get_by_role('button', name='Shift work').click()
+        await pg.get_by_role('button', name='Continue').click()
+        await pg.get_by_role('button', name='Movie night').click()
         await pg.get_by_role('button', name='Start using it').click()
         await pg.get_by_text('Today\'s one thing').wait_for()
         assert db['profiles'][0]['onboarded'] and 'Shift work' in db['profiles'][0]['life_packs'], 'onboarding saved'
         assert len(db['routines']) == 3, 'starter routines created'
+        assert [r['title'] for r in db['rewards']] == ['Movie night'], 'dopamine menu saved'
 
         # Capture a thought, then a task via Plan
         await pg.get_by_role('button', name='Capture').click()

@@ -3,7 +3,7 @@ import type { Barrier, Commitment, Profile } from '../domain/types';
 import { api } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { addDays, coachLine } from '../domain/logic';
-import { commitmentActions, taskActions, useAction, useBarrierLogs } from '../data/hooks';
+import { commitmentActions, rewardActions, taskActions, useAction, useBarrierLogs } from '../data/hooks';
 import { Full, Icon, Sheet, copy, useFeedback, useRunner } from '../ui/kit';
 
 const INVALIDATE = [['commitment'], ['streak'], ['xp'], ['tasks'], ['barriers']];
@@ -92,7 +92,7 @@ const BARRIER_OPTIONS: [Barrier, string][] = [
 
 export function StuckSheet({ profile, commitment, onClose, onSteps }: {
   profile: Profile; commitment: Commitment; onClose: () => void;
-  onSteps: (steps: string[], source: 'ai' | 'starter') => void;
+  onSteps: (steps: string[], source: 'ai' | 'starter', logId: string | null) => void;
 }) {
   const [advice, setAdvice] = useState<Barrier | null>(null);
   const { busy, run } = useRunner();
@@ -104,8 +104,8 @@ export function StuckSheet({ profile, commitment, onClose, onSteps }: {
       setAdvice(b);
       return;
     }
-    const r = await api<{ steps: string[]; source: 'ai' | 'starter' }>('ai/breakdown', { task: commitment.title, barrier: b });
-    onSteps(r.steps, r.source);
+    const r = await api<{ steps: string[]; source: 'ai' | 'starter'; log_id: string | null }>('ai/breakdown', { task: commitment.title, barrier: b });
+    onSteps(r.steps, r.source, r.log_id);
   });
 
   const addMissing = () => run(async () => {
@@ -145,11 +145,21 @@ export function StuckSheet({ profile, commitment, onClose, onSteps }: {
   );
 }
 
-export function Steps({ steps: initial, source, onClose }: { steps: string[]; source: 'ai' | 'starter'; onClose: () => void }) {
+export function Steps({ steps: initial, source, logId, gamification, onClose }: {
+  steps: string[]; source: 'ai' | 'starter'; logId: string | null; gamification: boolean; onClose: () => void;
+}) {
   const [steps, setSteps] = useState(initial);
   const [i, setI] = useState(0);
-  const { celebrate } = useFeedback();
+  const { celebrate, toast } = useFeedback();
   const btn = useRef<HTMLButtonElement>(null);
+  const finish = useAction(rewardActions.finishUnstuck, [['xp']]);
+  const rewarded = useRef(false);
+  useEffect(() => {
+    if (i >= steps.length && logId && !rewarded.current) {
+      rewarded.current = true;
+      finish.mutate(logId, { onSuccess: (xp) => { if (gamification && xp > 0) toast(`+${xp} XP for getting unstuck`); } });
+    }
+  }, [i, steps.length, logId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (i >= steps.length) {
     return (
       <Full>

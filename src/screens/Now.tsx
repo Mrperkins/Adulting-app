@@ -11,7 +11,7 @@ import { ErrorCard, Header, Icon, Loading, copy, useFeedback, useRunner } from '
 import { Breathe, FocusLock, MissSheet, Steps, StuckSheet } from './Overlays';
 import type { SheetName } from '../App';
 
-type Overlay = { kind: 'focus' } | { kind: 'stuck' } | { kind: 'miss' } | { kind: 'breathe' } | { kind: 'steps'; steps: string[]; source: 'ai' | 'starter' } | null;
+type Overlay = { kind: 'focus' } | { kind: 'stuck' } | { kind: 'miss' } | { kind: 'breathe' } | { kind: 'steps'; steps: string[]; source: 'ai' | 'starter'; logId: string | null } | null;
 
 export function Now({ profile, openSheet }: { profile: Profile; openSheet: (s: SheetName) => void }) {
   const today = useToday();
@@ -62,8 +62,8 @@ export function Now({ profile, openSheet }: { profile: Profile; openSheet: (s: S
         </>}
 
       {overlay?.kind === 'focus' && c && <FocusLock profile={profile} commitment={c} onClose={() => setOverlay(null)} />}
-      {overlay?.kind === 'stuck' && c && <StuckSheet profile={profile} commitment={c} onClose={() => setOverlay(null)} onSteps={(steps, source) => setOverlay({ kind: 'steps', steps, source })} />}
-      {overlay?.kind === 'steps' && <Steps steps={overlay.steps} source={overlay.source} onClose={() => setOverlay(null)} />}
+      {overlay?.kind === 'stuck' && c && <StuckSheet profile={profile} commitment={c} onClose={() => setOverlay(null)} onSteps={(steps, source, logId) => setOverlay({ kind: 'steps', steps, source, logId })} />}
+      {overlay?.kind === 'steps' && <Steps steps={overlay.steps} source={overlay.source} logId={overlay.logId} gamification={profile.gamification} onClose={() => setOverlay(null)} />}
       {overlay?.kind === 'miss' && c && <MissSheet profile={profile} commitment={c} onClose={() => setOverlay(null)} />}
       {overlay?.kind === 'breathe' && <Breathe profile={profile} onClose={() => setOverlay(null)} />}
     </div>
@@ -196,7 +196,7 @@ export function TaskRows({ list, gamification }: { list: Task[]; gamification: b
         <div className="meta">{[x.effort_minutes ? `${x.effort_minutes} min` : null, x.area, x.due_on ? `due ${x.due_on}` : null, x.recurrence ? `repeats ${x.recurrence.freq}` : null].filter(Boolean).join(' · ') || 'Anytime'}</div>
       </div>
       <button className="check" aria-label={`Complete ${x.title}`} disabled={complete.isPending}
-        onClick={(e) => { const el = e.currentTarget; complete.mutate(x.id, { onSuccess: () => { celebrate(el); toast(gamification ? '+25 XP. One less thing to carry.' : 'One less thing to carry.'); }, onError: (er) => toast(er.message) }); }} />
+        onClick={(e) => { const el = e.currentTarget; complete.mutate(x.id, { onSuccess: () => { celebrate(el); toast(gamification ? 'One less thing to carry. XP added.' : 'One less thing to carry.'); }, onError: (er) => toast(er.message) }); }} />
     </div>
   ))}</>;
 }

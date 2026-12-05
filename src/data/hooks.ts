@@ -3,7 +3,7 @@ import { must, supabase } from '../lib/supabase';
 import { addDays, localDate } from '../domain/logic';
 import type {
   Asset, AssetDocument, BarrierLog, CalendarEvent, Capture, Commitment, MaintenanceItem, Profile, Project, Recall,
-  ProtocolRun, Routine, ServiceRecord, Subscription, Task, VaultDocument, VaultKind,
+  ProtocolRun, Reward, RewardClaim, Routine, ServiceRecord, Subscription, Task, VaultDocument, VaultKind,
 } from '../domain/types';
 import type { PlannedTask } from '../domain/protocols';
 
@@ -262,7 +262,7 @@ export const assetActions = {
 
 export async function exportAll(): Promise<Blob> {
   const tables = ['profiles', 'tasks', 'commitments', 'barrier_logs', 'projects', 'routines', 'events', 'captures', 'xp_events',
-    'assets', 'maintenance_items', 'service_records', 'recalls', 'asset_documents', 'subscriptions', 'protocol_runs'];
+    'assets', 'maintenance_items', 'service_records', 'recalls', 'asset_documents', 'subscriptions', 'protocol_runs', 'rewards', 'reward_claims'];
   const out: Record<string, unknown> = { exported_at: new Date().toISOString(), app: 'ADULTING_OS', version: 1 };
   for (const t of tables) {
     const sel = t === 'asset_documents' ? 'id, asset_id, kind, title, storage_path, page_count, expires_on, notes, created_at' : '*';
@@ -346,4 +346,43 @@ export const protocolActions = {
     return run;
   },
   setStatus: async ({ id, status }: { id: string; status: ProtocolRun['status'] }) => must(await supabase.from('protocol_runs').update({ status }).eq('id', id)),
+};
+
+/* ---------------- Growth Engine and Dopamine Menu ---------------- */
+
+export function useLifetimeXp() {
+  return useQuery({
+    queryKey: ['xp', 'lifetime'],
+    queryFn: async () => must(await supabase.rpc('lifetime_xp')) as number,
+  });
+}
+
+export function useRecentXp() {
+  return useQuery({
+    queryKey: ['xp', 'recent'],
+    queryFn: async () => must(await supabase.from('xp_events').select('amount, event_type, created_at').order('created_at', { ascending: false }).limit(20)) as { amount: number; event_type: string; created_at: string }[],
+  });
+}
+
+export function useRewards() {
+  return useQuery({
+    queryKey: ['rewards'],
+    queryFn: async () => must(await supabase.from('rewards').select('*').eq('archived', false).order('created_at')) as Reward[],
+  });
+}
+
+export function useClaims() {
+  return useQuery({
+    queryKey: ['reward-claims'],
+    queryFn: async () => must(await supabase.from('reward_claims').select('*').order('claimed_at', { ascending: false })) as RewardClaim[],
+  });
+}
+
+export const rewardActions = {
+  add: async (r: { title: string; kind: Reward['kind']; est_cost: number | null } | { title: string; kind: Reward['kind']; est_cost: number | null }[]) =>
+    must(await supabase.from('rewards').insert(r)),
+  archive: async (id: string) => must(await supabase.from('rewards').update({ archived: true }).eq('id', id)),
+  claim: async ({ milestone, reward_id }: { milestone: number; reward_id: string }) =>
+    must(await supabase.rpc('claim_milestone', { p_milestone: milestone, p_reward: reward_id })) as RewardClaim,
+  finishUnstuck: async (logId: string) => must(await supabase.rpc('finish_unstuck', { p_log: logId })) as number,
 };

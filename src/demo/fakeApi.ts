@@ -1,6 +1,9 @@
 /** Demo mode only: answers /api calls locally. Live services (AI, NHTSA, CPSC) are not called. */
 import { screenHazard, starterSteps } from '../domain/logic';
 import type { Barrier } from '../domain/types';
+import { demoInsertStuck } from './fakeSupabase';
+
+const logStuck = (b: Record<string, unknown>) => demoInsertStuck(String(b.task ?? ''), String(b.barrier ?? 'start'));
 
 export async function fakeApi(path: string, body: Record<string, unknown> = {}): Promise<unknown> {
   await new Promise((r) => setTimeout(r, 250));
@@ -8,7 +11,7 @@ export async function fakeApi(path: string, body: Record<string, unknown> = {}):
     case 'health':
       return { ok: true, ai: false, push: false };
     case 'ai/breakdown':
-      return { steps: starterSteps(String(body.task ?? 'this'), (body.barrier as Barrier) ?? 'start'), source: 'starter' };
+      return { steps: starterSteps(String(body.task ?? 'this'), (body.barrier as Barrier) ?? 'start'), source: 'starter', log_id: logStuck(body) };
     case 'assets/recalls':
       return { checked: false, reason: 'Demo copy: live NHTSA and CPSC checks run in the deployed app.' };
     case 'assets/troubleshoot': {

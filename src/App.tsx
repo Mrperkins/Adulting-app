@@ -13,6 +13,7 @@ import { Assets, AssetNew } from './screens/Assets';
 import { AssetDetail } from './screens/AssetDetail';
 import { Coach } from './screens/Coach';
 import { Protocols, Subscriptions, Vault } from './screens/Admin';
+import { Rewards } from './screens/Rewards';
 import { CaptureSheet, RadarSheet, SettingsSheet } from './screens/Sheets';
 
 export type SheetName = 'capture' | 'settings' | 'radar' | null;
@@ -73,6 +74,7 @@ function SignedIn() {
               <Route path="/life/vault" element={<Vault />} />
               <Route path="/life/subscriptions" element={<Subscriptions />} />
               <Route path="/life/protocols" element={<Protocols />} />
+              <Route path="/life/rewards" element={<Rewards profile={p} />} />
               <Route path="/coach" element={<Coach profile={p} openSheet={setSheet} />} />
               <Route path="*" element={<Now profile={p} openSheet={setSheet} />} />
             </Routes>

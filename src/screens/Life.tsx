@@ -108,6 +108,12 @@ export function Life({ profile, openSheet }: { profile: Profile; openSheet: (s: 
           <span className="ic"><Icon name="target" /></span><b>Projects</b>
           <span className="meta">Carousel and the Hangar</span>
         </Link>
+        {profile.gamification && (
+          <Link className="tile" to="/life/rewards">
+            <span className="ic"><Icon name="bolt" /></span><b>Rewards</b>
+            <span className="meta">Dopamine Menu and milestones</span>
+          </Link>
+        )}
       </div>
 
       <div className="card">

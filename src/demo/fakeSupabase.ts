@@ -3,6 +3,8 @@
  * no backend. It mirrors the database rules from the migrations (slot limit, recurrence, XP,
  * streaks, maintenance due dates). Nothing is persisted; data resets when the page closes.
  */
+import { DAILY_TASK_XP_CAP, MILESTONES, taskXp } from '../domain/growth';
+
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const USER = '00000000-0000-0000-0000-00000000demo';
@@ -38,6 +40,7 @@ const DEFAULTS: Record<string, Row> = {
   asset_documents: { asset_id: null, page_count: null, pages: null, extracted_at: null, expires_on: null, remind_days_before: 30, notes: null, storage_path: null },
   subscriptions: { status: 'active', remind_days_before: 3, category: null, cancel_url: null, notes: null, cancelled_on: null },
   protocol_runs: { status: 'active' },
+  rewards: { kind: 'free', est_cost: null, archived: false },
 };
 
 function seed(): Record<string, Row[]> {
@@ -45,9 +48,9 @@ function seed(): Record<string, Row[]> {
   const db: Record<string, Row[]> = {
     profiles: [{ id: USER, display_name: null, theme: 'premium', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, energy: 'ok', energy_on: null,
       coach_tone: 'direct', gamification: true, calm_motion: false, show_less: false, essential_mode: false, life_packs: [],
-      checkin_midday: '12:30:00', checkin_evening: '20:00:00', onboarded: false }],
+      checkin_midday: '12:30:00', checkin_evening: '20:00:00', onboarded: false, reward_budget_monthly: null }],
     tasks: [], commitments: [], projects: [], routines: [], events: [], captures: [], xp_events: [], barrier_logs: [], assets: [],
-    maintenance_items: [], service_records: [], recalls: [], asset_documents: [], push_subscriptions: [], subscriptions: [], protocol_runs: [],
+    maintenance_items: [], service_records: [], recalls: [], asset_documents: [], push_subscriptions: [], subscriptions: [], protocol_runs: [], rewards: [], reward_claims: [],
   };
   const task = (o: Row) => db.tasks!.push({ id: uid(), user_id: USER, created_at: nowIso(), updated_at: nowIso(), ...DEFAULTS.tasks, ...o });
   task({ title: 'Pay the electric bill', due_on: addDays(t, 1), essential: true, energy: 'low', effort_minutes: 5, area: 'Finance', recurrence: { freq: 'monthly', interval: 1 } });
@@ -76,7 +79,7 @@ function seed(): Record<string, Row[]> {
     { id: uid(), user_id: USER, created_at: nowIso(), ...DEFAULTS.asset_documents, kind: 'insurance', title: 'Auto insurance card', expires_on: addDays(t, 140) });
   db.subscriptions!.push({ id: uid(), user_id: USER, created_at: nowIso(), updated_at: nowIso(), ...DEFAULTS.subscriptions, name: 'Streaming', amount: 15.99, cycle: 'monthly', next_renewal: addDays(t, 2) },
     { id: uid(), user_id: USER, created_at: nowIso(), updated_at: nowIso(), ...DEFAULTS.subscriptions, name: 'Cloud storage', amount: 99.99, cycle: 'yearly', next_renewal: addDays(t, 75) });
-  db.xp_events!.push({ id: 1, amount: 625, reason: 'demo start', created_at: nowIso() });
+  db.xp_events!.push({ id: 1, amount: 85, reason: 'demo start', event_type: 'legacy', ref_id: null, created_at: nowIso() });
   return db;
 }
 
@@ -102,8 +105,21 @@ function slotCheck(row: Row, changing: boolean) {
   }
 }
 
-function xp(amount: number, reason: string) {
-  if (db.profiles![0]!.gamification) db.xp_events!.push({ id: Date.now(), amount, reason, created_at: nowIso() });
+const TASK_EVENTS = ['task_quick', 'task', 'task_big', 'long_standing'];
+/** Mirrors award_xp(): once per (event, ref), daily task cap, welcome-back bonus. */
+function award(event: string, ref: string | null, amount: number): number {
+  if (!db.profiles![0]!.gamification) return 0;
+  const ev = db.xp_events!;
+  const last = ev.reduce((m, e) => (e.created_at > m ? e.created_at : m), '');
+  if (last && Date.parse(last) < Date.now() - 7 * 864e5) ev.push({ id: Date.now() + 1, amount: 50, event_type: 'welcome_back', ref_id: null, created_at: nowIso() });
+  if (TASK_EVENTS.includes(event)) {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const today = ev.filter((e) => TASK_EVENTS.includes(e.event_type) && Date.parse(e.created_at) >= start.getTime()).reduce((t, e) => t + e.amount, 0);
+    if (today >= DAILY_TASK_XP_CAP) return 0;
+  }
+  if (ref && ev.some((e) => e.event_type === event && e.ref_id === ref)) return 0;
+  ev.push({ id: Date.now(), amount, reason: event, event_type: event, ref_id: ref, created_at: nowIso() });
+  return amount;
 }
 
 function nextOccurrence(d: string, rec: Row): string {
@@ -120,7 +136,8 @@ const RPC: Record<string, (a: Row) => unknown> = {
       const base = t.due_on ?? todayLocal();
       db.tasks!.push({ ...t, id: uid(), status: 'open', completed_at: null, due_on: nextOccurrence(base, t.recurrence), due_at: null, created_at: nowIso() });
     }
-    xp(25, 'task');
+    const x = taskXp(t as { effort_minutes: number | null; energy: string; created_at: string });
+    award(x.event, t.id, x.xp);
     return t;
   },
   complete_commitment: ({ p_id }) => {
@@ -132,7 +149,7 @@ const RPC: Record<string, (a: Row) => unknown> = {
       if (r) { r.streak += 1; r.last_done_on = c.for_date; }
     }
     if (c.task_id) { const t = db.tasks!.find((x) => x.id === c.task_id && x.status === 'open'); if (t) { t.status = 'done'; t.completed_at = nowIso(); } }
-    xp(100, 'commitment');
+    award('commitment', c.id, 100);
     return c;
   },
   miss_commitment: ({ p_id, p_reason }) => {
@@ -140,6 +157,22 @@ const RPC: Record<string, (a: Row) => unknown> = {
     if (!c) throw new PgError('COMMITMENT_NOT_OPEN');
     c.status = 'missed';
     db.barrier_logs!.push({ id: uid(), user_id: USER, occurred_at: nowIso(), kind: 'missed', barrier: null, reason: p_reason, task_title: c.title, energy: db.profiles![0]!.energy });
+    return c;
+  },
+  finish_unstuck: ({ p_log }) => {
+    const l = db.barrier_logs!.find((x) => x.id === p_log && x.kind === 'stuck');
+    if (!l) throw new PgError('UNSTUCK_NOT_FOUND');
+    return award('unstuck', p_log, 30);
+  },
+  lifetime_xp: () => db.xp_events!.filter((e) => e.amount > 0).reduce((t, e) => t + e.amount, 0),
+  claim_milestone: ({ p_milestone, p_reward }) => {
+    if (!MILESTONES.includes(p_milestone)) throw new PgError('NOT_A_MILESTONE');
+    if ((RPC.lifetime_xp!({}) as number) < p_milestone) throw new PgError('MILESTONE_NOT_REACHED');
+    const r = db.rewards!.find((x) => x.id === p_reward && !x.archived);
+    if (!r) throw new PgError('REWARD_NOT_FOUND');
+    if (db.reward_claims!.some((c) => c.milestone === p_milestone)) throw new PgError('duplicate key value violates unique constraint on reward_claims');
+    const c = { id: uid(), user_id: USER, milestone: p_milestone, reward_id: r.id, reward_title: r.title, est_cost: r.kind === 'paid' ? r.est_cost : null, claimed_at: nowIso() };
+    db.reward_claims!.push(c);
     return c;
   },
   commitment_streak: ({ p_today }) => {
@@ -186,6 +219,7 @@ function builder(table: string) {
         rows.push(...out);
         if (table === 'service_records') {
           for (const r of out) {
+            if (r.maintenance_item_id) award('maintenance', r.id, 40);
             const m = db.maintenance_items!.find((x) => x.id === r.maintenance_item_id);
             if (m) { m.last_done_on = r.performed_on > (m.last_done_on ?? '') ? r.performed_on : m.last_done_on; if (r.odometer != null) m.last_done_odometer = r.odometer; computeDue(m); }
             const a = db.assets!.find((x) => x.id === r.asset_id);
@@ -201,8 +235,12 @@ function builder(table: string) {
               throw new PgError('duplicate key value violates unique constraint "commitments_user_id_for_date_key"');
             }
             const wasCancelled = r.status === 'cancelled';
+            const prevStatus = r.status;
             Object.assign(r, payload, { updated_at: nowIso() });
             if (table === 'maintenance_items') computeDue(r);
+            if (table === 'commitments' && r.status === 'started' && prevStatus === 'locked') award('commitment_start', r.id, 25);
+            if (table === 'projects' && r.status === 'done' && prevStatus !== 'done') award('project_done', r.id, 500);
+            if (table === 'protocol_runs' && r.status === 'done' && prevStatus !== 'done') award('protocol_done', r.id, 200);
             if (table === 'protocol_runs' && r.status === 'cancelled' && !wasCancelled) {
               db.tasks!.filter((t) => t.protocol_run_id === r.id && t.status === 'open').forEach((t) => { t.status = 'dropped'; });
             }
@@ -295,3 +333,10 @@ export const fakeSupabase = {
 };
 
 export function resetDemo() { db = seed(); }
+
+/** Used by the demo API to log a stuck moment, like the real /api/ai/breakdown does. */
+export function demoInsertStuck(task: string, barrier: string): string {
+  const id = uid();
+  db.barrier_logs!.push({ id, user_id: USER, occurred_at: nowIso(), kind: 'stuck', barrier, reason: null, task_title: task });
+  return id;
+}

@@ -33,7 +33,7 @@ describe('Unstuck breakdown', () => {
     const db = fakeDb({});
     withUser(db, { aiJson: (async () => ({ steps: ['Open laptop', 'Make folder Q1', 'Drag receipts in'] })) as Deps['aiJson'] });
     const res = await breakdown(post({ task: 'Expense report', barrier: 'big' }));
-    expect(await res.json()).toEqual({ steps: ['Open laptop', 'Make folder Q1', 'Drag receipts in'], source: 'ai' });
+    expect(await res.json()).toMatchObject({ steps: ['Open laptop', 'Make folder Q1', 'Drag receipts in'], source: 'ai', log_id: expect.any(String) });
     expect(db.tables.barrier_logs).toHaveLength(1);
     expect(db.tables.barrier_logs![0]).toMatchObject({ kind: 'stuck', barrier: 'big', task_title: 'Expense report' });
   });

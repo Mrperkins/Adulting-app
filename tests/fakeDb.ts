@@ -19,7 +19,7 @@ export function fakeDb(tables: Record<string, Row[]>, files: Record<string, Arra
         const added = list.map((r) => ({ id: r.id ?? `id-${Math.random().toString(36).slice(2)}`, ...r }));
         rows.push(...added);
         log.push({ op, table, payload: list });
-        return { data: added, error: null };
+        return { data: single ? added[0] ?? null : added, error: null };
       }
       const hit = rows.filter((r) => filters.every((f) => f(r)));
       if (op === 'update') {

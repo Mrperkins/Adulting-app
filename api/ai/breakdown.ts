@@ -13,7 +13,7 @@ Never moralize, never add motivational fluff, never invent facts about the user'
 If the barrier is "feel", make step 1 a brief acknowledgement of the feeling.
 If the barrier is "how", make step 1 finding the one instruction needed.`;
 
-/** POST { task, barrier } → { steps, source: "ai" | "starter" }. Logs the stuck moment for pattern tracking. */
+/** POST { task, barrier } → { steps, source: "ai" | "starter", log_id }. Logs the stuck moment; finishing it earns XP via finish_unstuck(log_id). */
 export const POST = route(async (req) => {
   const { userId, db } = await deps.authUser(req);
   const body = await readJson(req);
@@ -21,7 +21,8 @@ export const POST = route(async (req) => {
   const barrier = body.barrier as Barrier;
   if (!BARRIERS.includes(barrier)) throw new HttpError(400, 'barrier is invalid', 'invalid');
 
-  await db.from('barrier_logs').insert({ user_id: userId, kind: 'stuck', barrier, task_title: task });
+  const { data: log } = await db.from('barrier_logs').insert({ user_id: userId, kind: 'stuck', barrier, task_title: task }).select('id').single();
+  const logId = (log as { id?: string } | null)?.id ?? null;
 
   let steps: string[] | null = null;
   try {
@@ -36,6 +37,6 @@ export const POST = route(async (req) => {
     if (!(e instanceof AiUnavailable)) throw e;
   }
   return steps
-    ? json({ steps, source: 'ai' })
-    : json({ steps: starterSteps(task, barrier), source: 'starter' });
+    ? json({ steps, source: 'ai', log_id: logId })
+    : json({ steps: starterSteps(task, barrier), source: 'starter', log_id: logId });
 });

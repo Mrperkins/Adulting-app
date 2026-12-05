@@ -25,6 +25,9 @@ export function friendly(message: string): string {
   if (message.includes('PROJECT_SLOTS_FULL')) return 'All 3 slots are full. Rest one first, so nothing gets dropped.';
   if (message.includes('TASK_NOT_OPEN')) return 'That task was already completed.';
   if (message.includes('COMMITMENT_NOT_OPEN')) return 'That commitment is already closed.';
+  if (message.includes('MILESTONE_NOT_REACHED')) return 'You haven\'t reached that milestone yet.';
+  if (message.includes('reward_claims') && message.includes('duplicate')) return 'You already claimed this milestone.';
+  if (message.includes('REWARD_NOT_FOUND')) return 'That reward isn\'t on your menu anymore.';
   if (message.includes('duplicate key') && message.includes('commitments')) return 'You already have a commitment for today.';
   if (message.includes('Failed to fetch')) return 'You seem to be offline. Try again when you have signal.';
   return message;
