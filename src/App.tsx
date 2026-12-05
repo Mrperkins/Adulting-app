@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
-import { configured, supabase } from './lib/supabase';
+import { DEMO, configured, supabase } from './lib/supabase';
 import { useProfile } from './data/hooks';
 import { FeedbackProvider, Icon, Loading, ErrorCard } from './ui/kit';
 import { Login } from './screens/Login';
@@ -61,6 +61,7 @@ function SignedIn() {
       {!p.onboarded ? <Onboarding profile={p} /> : (
         <>
           <div className="app">
+            {DEMO && <div className="demo-banner">Demo copy · sample data · nothing is saved</div>}
             <Routes>
               <Route path="/" element={<Now profile={p} openSheet={setSheet} />} />
               <Route path="/plan" element={<Plan profile={p} openSheet={setSheet} />} />

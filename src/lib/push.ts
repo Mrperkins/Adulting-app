@@ -20,6 +20,14 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 }
 
 export async function pushState(): Promise<PushState> {
+  try {
+    return await readPushState();
+  } catch {
+    return 'unsupported'; // e.g. sandboxed previews that block service workers
+  }
+}
+
+async function readPushState(): Promise<PushState> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   if (!vapid) return 'not_configured';
   if (Notification.permission === 'denied') return 'denied';

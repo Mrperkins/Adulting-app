@@ -175,13 +175,17 @@ function Hero({ profile, today, commitment, tasks, setOverlay }: {
   );
 }
 
+const AREA_ICON: Record<string, string> = {
+  Finance: 'wallet', Home: 'home', Family: 'people', Health: 'food', Career: 'book', Business: 'target', Fitness: 'bolt', Skills: 'book', Admin: 'file',
+};
+
 export function TaskRows({ list, gamification }: { list: Task[]; gamification: boolean }) {
   const complete = useAction(taskActions.complete, [['tasks'], ['xp'], ['tasks-done']]);
   const { toast, celebrate } = useFeedback();
   if (!list.length) return <div className="list-empty">Nothing else needed today.</div>;
   return <>{list.map((x) => (
     <div key={x.id} className="row">
-      <span className="ticon"><Icon name={x.asset_id ? 'tool' : x.source === 'capture' ? 'mic' : 'check'} size={19} /></span>
+      <span className="ticon"><Icon name={x.asset_id ? 'tool' : x.source === 'capture' ? 'mic' : AREA_ICON[x.area ?? ''] ?? 'target'} size={19} /></span>
       <div className="grow">
         <div className="tt">{x.title}</div>
         <div className="meta">{[x.effort_minutes ? `${x.effort_minutes} min` : null, x.area, x.due_on ? `due ${x.due_on}` : null, x.recurrence ? `repeats ${x.recurrence.freq}` : null].filter(Boolean).join(' · ') || 'Anytime'}</div>

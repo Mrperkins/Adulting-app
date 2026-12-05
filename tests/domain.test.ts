@@ -30,7 +30,8 @@ describe('capacity-aware lists', () => {
   const today = '2026-12-04';
   const tasks = [
     task({ title: 'big', energy: 'high' }),
-    task({ title: 'bill', essential: true, energy: 'high', due_on: '2026-12-10' }),
+    task({ title: 'bill', essential: true, energy: 'high', due_on: '2026-12-05' }),
+    task({ title: 'next month bill', essential: true, due_on: '2027-01-05' }),
     task({ title: 'overdue', due_on: '2026-12-01' }),
     task({ title: 'later', due_on: '2026-12-20' }),
     task({ title: 'quick', energy: 'low', effort_minutes: 5 }),
@@ -39,7 +40,7 @@ describe('capacity-aware lists', () => {
   it('low energy hides demanding tasks but keeps essentials first', () => {
     expect(tasksForToday(tasks, 'low', today).map((t) => t.title)).toEqual(['bill', 'quick']);
   });
-  it('ok energy shows normal tasks, sorted by urgency, hides far-future and done', () => {
+  it('ok energy shows normal tasks, sorted by urgency, hides far-future (even essential) and done', () => {
     expect(tasksForToday(tasks, 'ok', today).map((t) => t.title)).toEqual(['bill', 'overdue', 'quick']);
   });
   it('high energy unlocks big tasks', () => {

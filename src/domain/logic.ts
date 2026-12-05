@@ -34,7 +34,7 @@ const ENERGY_RANK: Record<Energy, number> = { low: 0, ok: 1, high: 2 };
 export function tasksForToday(tasks: Task[], energy: Energy, today: string): Task[] {
   return tasks
     .filter((t) => t.status === 'open')
-    .filter((t) => !t.due_on || t.due_on <= addDays(today, 2) || t.essential)
+    .filter((t) => !t.due_on || t.due_on <= addDays(today, 2))
     .filter((t) => t.essential || ENERGY_RANK[t.energy] <= ENERGY_RANK[energy])
     .sort((a, b) => urgency(b, today) - urgency(a, today));
 }

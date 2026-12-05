@@ -1,13 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { fakeSupabase } from '../demo/fakeSupabase';
+
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const configured = Boolean(url && anon);
+/** Demo builds (VITE_DEMO=1) run entirely in the browser on sample data. */
+export const DEMO = import.meta.env.VITE_DEMO === '1';
+export const configured = DEMO || Boolean(url && anon);
 
-export const supabase: SupabaseClient = configured
-  ? createClient(url!, anon!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
-  : (null as unknown as SupabaseClient);
+export const supabase: SupabaseClient = DEMO
+  ? (fakeSupabase as unknown as SupabaseClient)
+  : configured
+    ? createClient(url!, anon!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+    : (null as unknown as SupabaseClient);
 
 /** Throw a readable error from a Supabase response. */
 export function must<T>(res: { data: T; error: { message: string } | null }): T {

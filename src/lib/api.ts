@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { DEMO, supabase } from './supabase';
+import { fakeApi } from '../demo/fakeApi';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -8,6 +9,13 @@ export class ApiError extends Error {
 
 /** Call a server function as the signed-in user. */
 export async function api<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
+  if (DEMO) {
+    try {
+      return (await fakeApi(path, body as Record<string, unknown>)) as T;
+    } catch (e) {
+      throw new ApiError(503, 'demo', e instanceof Error ? e.message : 'Not available in the demo');
+    }
+  }
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   let res: Response;
@@ -28,6 +36,7 @@ export async function api<T>(path: string, body?: unknown, method = 'POST'): Pro
 export interface Health { ok: boolean; ai: boolean; push: boolean }
 
 export async function health(): Promise<Health> {
+  if (DEMO) return (await fakeApi('health')) as Health;
   try {
     const res = await fetch('/api/health');
     if (!res.ok) throw new Error();

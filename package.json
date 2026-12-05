@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "test:sql": "bash supabase/tests/run.sh"
+    "test:sql": "bash supabase/tests/run.sh",
+    "build:demo": "VITE_DEMO=1 vite build --outDir dist-demo && node scripts/inline-demo.mjs"
   },
   "dependencies": {
     "@google/genai": "1.52.0",
