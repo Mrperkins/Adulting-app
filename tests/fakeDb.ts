@@ -60,6 +60,7 @@ export function fakeDb(tables: Record<string, Row[]>, files: Record<string, Arra
 
   const client = {
     from: (t: string) => builder(t),
+    rpc: async (fn: string) => { log.push({ op: 'rpc', table: fn }); return { data: 0, error: null }; },
     storage: {
       from: () => ({
         download: async (path: string) => files[path]

@@ -182,5 +182,6 @@ describe('notification cron', () => {
     expect(byId.r2!.delivered).toBe(0);
     expect(byId.r3!.sent_at).toBeNull();
     expect(db.tables.push_subscriptions!.map((s) => s.id)).toEqual(['s1']);
+    expect(db.log.some((l) => l.op === 'rpc' && l.table === 'roll_subscription_renewals')).toBe(true);
   });
 });

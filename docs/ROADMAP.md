@@ -17,7 +17,7 @@ and not shown in the app as if it were.
 | Routines | Built | Starter routines, streaks |
 | Life Packs | Partial | Selected in onboarding and stored. Pack-specific reminders: Next |
 | Life Buckets | Partial | Tasks tagged by area; 30-day balance view |
-| Life Protocols | Next | Checklists for moving, new job, travel, new baby |
+| Life Protocols | Built | Moving, new job, work trip, Sunday reset, new vehicle; steps dated from a target date; cancel drops unfinished steps. Custom protocols: Next |
 | Physical asset intelligence | Built | Registry, label photo reading (confirmed by user), VIN decode via NHTSA |
 | Manufacturer manuals | Built | PDF upload, text extraction, cited maintenance proposals. Automatic manual lookup: Later (no reliable public source) |
 | Maintenance schedules | Built | From cited manual items or user-defined intervals only; date and mileage tracking; reminders |
@@ -31,9 +31,10 @@ and not shown in the app as if it were.
 | Automatic obligation discovery | Later | From email, calendar and documents, with consent |
 | Persistent personal world model | Partial | People/places/relationships beyond assets: Later |
 | Family intelligence and developmental timelines | Later | Must use CDC/AAP sources, cited |
-| Receipt Eater, Sub Slayer | Next | |
+| Sub Slayer | Built | Recurring costs, monthly/yearly totals, renewal warnings, keep-or-cancel flow. Never cancels or charges for you |
+| Receipt Eater | Next | |
 | Communication Concierge (reply drafts) | Next | |
-| Secure Life Vault | Next | Storage bucket and expiry field already exist |
+| Secure Life Vault | Built | Private files, expiry warnings, edit/delete |
 | Curiosity Corner | Later | |
 | Financial administration, nutrition, wellness | Later | |
 | Optional gamification | Built | XP and levels can be turned off |
@@ -42,7 +43,7 @@ and not shown in the app as if it were.
 
 ## Suggested next releases
 
-1. **Google Calendar sync** and **Life Vault** (expiry reminders reuse the reminder queue).
-2. **Sub Slayer + Receipt Eater** (finance tables, receipt OCR with user confirmation).
-3. **Life Protocols** and pack-specific starter reminders.
-4. **Conversational onboarding** and the Communication Concierge.
+1. **Growth Engine rules** (fair XP per event, welcome-back bonus) and the **Dopamine Menu**. Animations later.
+2. **Receipt Eater** and the **Communication Concierge**.
+3. **Google Calendar sync** (needs a Google Cloud OAuth client).
+4. **Conversational onboarding** and pack-specific starter reminders.

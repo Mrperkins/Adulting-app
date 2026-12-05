@@ -3,8 +3,9 @@ import { must, supabase } from '../lib/supabase';
 import { addDays, localDate } from '../domain/logic';
 import type {
   Asset, AssetDocument, BarrierLog, CalendarEvent, Capture, Commitment, MaintenanceItem, Profile, Project, Recall,
-  Routine, ServiceRecord, Task,
+  ProtocolRun, Routine, ServiceRecord, Subscription, Task, VaultDocument, VaultKind,
 } from '../domain/types';
+import type { PlannedTask } from '../domain/protocols';
 
 /* ---------------- Profile ---------------- */
 
@@ -261,11 +262,88 @@ export const assetActions = {
 
 export async function exportAll(): Promise<Blob> {
   const tables = ['profiles', 'tasks', 'commitments', 'barrier_logs', 'projects', 'routines', 'events', 'captures', 'xp_events',
-    'assets', 'maintenance_items', 'service_records', 'recalls', 'asset_documents'];
+    'assets', 'maintenance_items', 'service_records', 'recalls', 'asset_documents', 'subscriptions', 'protocol_runs'];
   const out: Record<string, unknown> = { exported_at: new Date().toISOString(), app: 'ADULTING_OS', version: 1 };
   for (const t of tables) {
-    const sel = t === 'asset_documents' ? 'id, asset_id, kind, title, storage_path, page_count, expires_on, created_at' : '*';
+    const sel = t === 'asset_documents' ? 'id, asset_id, kind, title, storage_path, page_count, expires_on, notes, created_at' : '*';
     out[t] = must(await supabase.from(t).select(sel).limit(10000));
   }
   return new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
 }
+
+/* ---------------- Life Vault ---------------- */
+
+const VAULT_KINDS = ['id', 'insurance', 'medical', 'vehicle', 'home', 'legal', 'finance', 'warranty', 'other'];
+
+export function useVault() {
+  return useQuery({
+    queryKey: ['vault'],
+    queryFn: async () => must(await supabase.from('asset_documents')
+      .select('id, kind, title, storage_path, expires_on, remind_days_before, notes, created_at')
+      .in('kind', VAULT_KINDS).is('asset_id', null)) as VaultDocument[],
+  });
+}
+
+export const vaultActions = {
+  add: async ({ file, ...doc }: { kind: VaultKind; title: string; expires_on: string | null; remind_days_before: number; notes: string | null; file: File | null }) => {
+    let storage_path: string | null = null;
+    if (file) {
+      const { data: u } = await supabase.auth.getUser();
+      const ext = (file.name.split('.').pop() ?? 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
+      storage_path = `${u.user!.id}/vault/${crypto.randomUUID ? crypto.randomUUID() : Date.now()}.${ext}`;
+      const up = await supabase.storage.from('documents').upload(storage_path, file, { contentType: file.type || undefined });
+      if (up.error) throw new Error(up.error.message);
+    }
+    return must(await supabase.from('asset_documents').insert({ ...doc, asset_id: null, storage_path }));
+  },
+  update: async ({ id, ...patch }: Partial<VaultDocument> & { id: string }) => must(await supabase.from('asset_documents').update(patch).eq('id', id)),
+  remove: async (d: Pick<VaultDocument, 'id' | 'storage_path'>) => {
+    if (d.storage_path) await supabase.storage.from('documents').remove([d.storage_path]);
+    return must(await supabase.from('asset_documents').delete().eq('id', d.id));
+  },
+};
+
+/* ---------------- Sub Slayer ---------------- */
+
+export function useSubscriptions() {
+  return useQuery({
+    queryKey: ['subscriptions'],
+    queryFn: async () => must(await supabase.from('subscriptions').select('*').order('next_renewal')) as Subscription[],
+  });
+}
+
+export const subscriptionActions = {
+  add: async (s: Omit<Subscription, 'id' | 'status' | 'cancelled_on'>) => must(await supabase.from('subscriptions').insert(s)),
+  update: async ({ id, ...patch }: Partial<Subscription> & { id: string }) => must(await supabase.from('subscriptions').update(patch).eq('id', id)),
+  remove: async (id: string) => must(await supabase.from('subscriptions').delete().eq('id', id)),
+};
+
+/* ---------------- Life Protocols ---------------- */
+
+export function useProtocolRuns() {
+  return useQuery({
+    queryKey: ['protocol-runs'],
+    queryFn: async () => {
+      const runs = must(await supabase.from('protocol_runs').select('*').neq('status', 'cancelled').order('target_date')) as ProtocolRun[];
+      if (!runs.length) return [] as (ProtocolRun & { done: number; total: number })[];
+      const tasks = must(await supabase.from('tasks').select('protocol_run_id, status').in('protocol_run_id', runs.map((r) => r.id))) as { protocol_run_id: string; status: string }[];
+      return runs.map((r) => {
+        const mine = tasks.filter((t) => t.protocol_run_id === r.id && t.status !== 'dropped');
+        return { ...r, total: mine.length, done: mine.filter((t) => t.status === 'done').length };
+      });
+    },
+  });
+}
+
+export const protocolActions = {
+  apply: async ({ key, name, target_date, tasks }: { key: string; name: string; target_date: string; tasks: PlannedTask[] }) => {
+    const run = must(await supabase.from('protocol_runs').insert({ protocol_key: key, name, target_date }).select('id').single()) as { id: string };
+    const res = await supabase.from('tasks').insert(tasks.map((t) => ({ ...t, protocol_run_id: run.id, source: 'protocol' })));
+    if (res.error) {
+      await supabase.from('protocol_runs').delete().eq('id', run.id);
+      throw new Error(res.error.message);
+    }
+    return run;
+  },
+  setStatus: async ({ id, status }: { id: string; status: ProtocolRun['status'] }) => must(await supabase.from('protocol_runs').update({ status }).eq('id', id)),
+};

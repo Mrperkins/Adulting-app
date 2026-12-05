@@ -13,6 +13,12 @@ trap 'run "$PGBIN/pg_ctl -D $DATA stop -m fast >/dev/null"; rm -rf $DATA' EXIT
 PSQL="psql -h /tmp -p $PORT -U postgres -v ON_ERROR_STOP=1 -q"
 $PSQL -c "create database t" >/dev/null
 $PSQL -d t -f supabase/tests/stub_auth.sql >/dev/null
-for f in supabase/migrations/*core*.sql; do $PSQL -d t -f "$f" >/dev/null; done
-$PSQL -d t -f supabase/tests/core_test.sql
+# Storage policies need Supabase's storage schema, so they are skipped locally.
+for f in supabase/migrations/*.sql; do
+  case "$f" in *storage*) continue ;; esac
+  $PSQL -d t -f "$f" >/dev/null
+done
+for t in supabase/tests/*_test.sql; do
+  $PSQL -d t -f "$t"
+done
 echo "SQL tests passed"

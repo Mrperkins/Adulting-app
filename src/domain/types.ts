@@ -176,3 +176,41 @@ export interface Recall {
   match_confidence: 'exact_vehicle' | 'possible';
   status: 'new' | 'acknowledged' | 'resolved' | 'not_applicable';
 }
+
+export type VaultKind = 'id' | 'insurance' | 'medical' | 'vehicle' | 'home' | 'legal' | 'finance' | 'warranty' | 'other';
+
+export interface VaultDocument {
+  id: string;
+  kind: VaultKind | AssetDocument['kind'];
+  title: string;
+  storage_path: string | null;
+  expires_on: string | null;
+  remind_days_before: number;
+  notes: string | null;
+  created_at: string;
+}
+
+export type Cycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+
+export interface Subscription {
+  id: string;
+  name: string;
+  amount: number;
+  cycle: Cycle;
+  next_renewal: string;
+  remind_days_before: number;
+  category: string | null;
+  status: 'active' | 'cancelling' | 'cancelled';
+  cancel_url: string | null;
+  notes: string | null;
+  cancelled_on: string | null;
+}
+
+export interface ProtocolRun {
+  id: string;
+  protocol_key: string;
+  name: string;
+  target_date: string;
+  status: 'active' | 'done' | 'cancelled';
+  created_at: string;
+}

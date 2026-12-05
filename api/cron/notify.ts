@@ -6,6 +6,8 @@ const MAX_LATE_MS = 6 * 3600_000; // after downtime, don't blast reminders that 
 async function run(req: Request): Promise<Response> {
   requireCron(req);
   const svc = deps.service();
+  // Keep subscription renewal dates current so their warnings keep coming.
+  await svc.rpc('roll_subscription_renewals');
   const now = Date.now();
   const { data: due, error } = await svc.from('reminders')
     .select('id, user_id, kind, title, body, url, fire_at')

@@ -2,17 +2,16 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Profile } from '../domain/types';
 import { addDays, levelFor, levelName } from '../domain/logic';
-import { useAssets, useDoneTasks, useOpenRecalls, useStreak, useToday, useUpdateProfile, useXp } from '../data/hooks';
+import { useAssets, useDoneTasks, useOpenRecalls, useProtocolRuns, useStreak, useSubscriptions, useToday, useUpdateProfile, useVault, useXp } from '../data/hooks';
+import { subscriptionTotals, vaultStatus } from '../domain/admin';
 import { Header, Icon, copy } from '../ui/kit';
 import { LIFE_PACKS } from './Onboarding';
 import { AREAS } from './Plan';
 import type { SheetName } from '../App';
 
 const PLANNED: [string, string, string][] = [
-  ['file', 'Life Vault', 'Secure documents with expiry alerts'],
-  ['wallet', 'Finance', 'Sub Slayer and Receipt Eater'],
+  ['camera', 'Receipt Eater', 'Photograph receipts, track spending'],
   ['people', 'Family & people', 'Timelines, check-ins, Communication Concierge'],
-  ['shield', 'Life Protocols', 'Ready-made checklists for big events'],
   ['food', 'Meals & wellness', 'Decision-free dinners'],
   ['book', 'Curiosity Corner', 'Personal learning plans'],
 ];
@@ -26,6 +25,12 @@ export function Life({ profile, openSheet }: { profile: Profile; openSheet: (s: 
   const since = useMemo(() => new Date(addDays(today, -30) + 'T00:00:00').toISOString(), [today]);
   const done = useDoneTasks(since);
   const [editPacks, setEditPacks] = useState(false);
+  const vault = useVault();
+  const subs = useSubscriptions();
+  const runs = useProtocolRuns();
+  const expiring = (vault.data ?? []).filter((d) => ['soon', 'expired'].includes(vaultStatus(d, today).status)).length;
+  const subTotals = subscriptionTotals(subs.data ?? []);
+  const activeRuns = (runs.data ?? []).filter((r) => r.status === 'active').length;
   const update = useUpdateProfile();
   const lv = levelFor(xp.data ?? 0);
 
@@ -86,6 +91,18 @@ export function Life({ profile, openSheet }: { profile: Profile; openSheet: (s: 
         <Link className="tile" to="/life/assets">
           <span className="ic"><Icon name="tool" /></span><b>Assets</b>
           <span className="meta">{assets.data?.length ?? 0} tracked{recalls.data?.length ? ` · ${recalls.data.length} recall${recalls.data.length === 1 ? '' : 's'}` : ''}</span>
+        </Link>
+        <Link className="tile" to="/life/vault">
+          <span className="ic"><Icon name="file" /></span><b>Life Vault</b>
+          <span className="meta">{vault.data?.length ?? 0} documents{expiring ? ` · ${expiring} need attention` : ''}</span>
+        </Link>
+        <Link className="tile" to="/life/subscriptions">
+          <span className="ic"><Icon name="wallet" /></span><b>Sub Slayer</b>
+          <span className="meta">{subTotals.count ? `$${subTotals.monthly.toFixed(2)}/mo · ${subTotals.count} active` : 'Track recurring charges'}</span>
+        </Link>
+        <Link className="tile" to="/life/protocols">
+          <span className="ic"><Icon name="shield" /></span><b>Life Protocols</b>
+          <span className="meta">{activeRuns ? `${activeRuns} in progress` : 'Checklists for big events'}</span>
         </Link>
         <Link className="tile" to="/plan?tab=projects">
           <span className="ic"><Icon name="target" /></span><b>Projects</b>

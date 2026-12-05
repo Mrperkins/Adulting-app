@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Commitment, Energy, Profile, Task } from '../domain/types';
-import { levelFor, protectedTask, tasksForToday, visibleLimit } from '../domain/logic';
+import { daysBetween, levelFor, protectedTask, tasksForToday, visibleLimit } from '../domain/logic';
 import {
   captureActions, commitmentActions, taskActions, useAction, useAssets, useCaptures, useCommitment, useDueMaintenance,
-  useOpenRecalls, useProjects, useRoutines, useStreak, useTasks, useToday, useUpdateProfile, useXp,
+  useOpenRecalls, useProjects, useRoutines, useStreak, useSubscriptions, useTasks, useToday, useUpdateProfile, useVault, useXp,
 } from '../data/hooks';
+import { effectiveRenewal } from '../domain/admin';
 import { ErrorCard, Header, Icon, Loading, copy, useFeedback, useRunner } from '../ui/kit';
 import { Breathe, FocusLock, MissSheet, Steps, StuckSheet } from './Overlays';
 import type { SheetName } from '../App';
@@ -72,7 +73,11 @@ export function Now({ profile, openSheet }: { profile: Profile; openSheet: (s: S
 export function useRadarCount(today: string): number {
   const recalls = useOpenRecalls();
   const due = useDueMaintenance(today);
-  return (recalls.data?.length ?? 0) + (due.data?.length ?? 0);
+  const vault = useVault();
+  const subs = useSubscriptions();
+  const docs = (vault.data ?? []).filter((d) => d.expires_on && daysBetween(today, d.expires_on) <= d.remind_days_before).length;
+  const renewals = (subs.data ?? []).filter((s) => s.status !== 'cancelled' && daysBetween(today, effectiveRenewal(s.next_renewal, s.cycle, today)) <= s.remind_days_before).length;
+  return (recalls.data?.length ?? 0) + (due.data?.length ?? 0) + docs + renewals;
 }
 
 function EnergyCard({ profile, today }: { profile: Profile; today: string }) {

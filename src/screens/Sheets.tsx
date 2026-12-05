@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Profile } from '../domain/types';
 import { addDays } from '../domain/logic';
-import { captureActions, exportAll, useAction, useAssets, useDueMaintenance, useOpenRecalls, useToday, useUpdateProfile } from '../data/hooks';
+import { captureActions, exportAll, useAction, useAssets, useDueMaintenance, useOpenRecalls, useSubscriptions, useToday, useUpdateProfile, useVault } from '../data/hooks';
+import { effectiveRenewal, vaultStatus } from '../domain/admin';
+import { daysBetween } from '../domain/logic';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push';
 import { supabase } from '../lib/supabase';
 import { Icon, Sheet, Toggle, copy, useFeedback, useRunner } from '../ui/kit';
@@ -78,12 +80,19 @@ export function RadarSheet({ profile, onClose }: { profile: Profile; onClose: ()
   const recalls = useOpenRecalls();
   const due = useDueMaintenance(addDays(today, 14));
   const assets = useAssets();
+  const vault = useVault();
+  const subs = useSubscriptions();
   const nav = useNavigate();
   const name = (id: string) => assets.data?.find((a) => a.id === id)?.name ?? 'Asset';
-  const go = (id: string) => { onClose(); nav(`/life/assets/${id}`); };
+  const go = (to: string) => { onClose(); nav(to); };
   const items = [
-    ...(recalls.data ?? []).map((r) => ({ key: r.id, icon: 'alert', text: `${name(r.asset_id)}: ${r.title}`, id: r.asset_id })),
-    ...(due.data ?? []).map((m) => ({ key: m.id, icon: 'tool', text: `${name(m.asset_id)}: ${m.task} · ${m.next_due_on! <= today ? 'due now' : `due ${m.next_due_on}`}`, id: m.asset_id })),
+    ...(recalls.data ?? []).map((r) => ({ key: r.id, icon: 'alert', text: `${name(r.asset_id)}: ${r.title}`, to: `/life/assets/${r.asset_id}` })),
+    ...(due.data ?? []).map((m) => ({ key: m.id, icon: 'tool', text: `${name(m.asset_id)}: ${m.task} · ${m.next_due_on! <= today ? 'due now' : `due ${m.next_due_on}`}`, to: `/life/assets/${m.asset_id}` })),
+    ...(vault.data ?? []).filter((d) => d.expires_on && daysBetween(today, d.expires_on) <= d.remind_days_before)
+      .map((d) => ({ key: d.id, icon: 'file', text: `${d.title}: ${vaultStatus(d, today).label.toLowerCase()}`, to: '/life/vault' })),
+    ...(subs.data ?? []).filter((s) => s.status !== 'cancelled').map((s) => ({ s, renews: effectiveRenewal(s.next_renewal, s.cycle, today) }))
+      .filter(({ s, renews }) => daysBetween(today, renews) <= Math.max(7, s.remind_days_before))
+      .map(({ s, renews }) => ({ key: s.id, icon: 'wallet', text: `${s.name} renews ${renews === today ? 'today' : `on ${renews}`} ($${Number(s.amount).toFixed(2)})`, to: '/life/subscriptions' })),
   ];
   return (
     <Sheet title={copy(profile.theme, 'radar')} sub="Things coming up before they become problems." onClose={onClose}>
@@ -91,9 +100,9 @@ export function RadarSheet({ profile, onClose }: { profile: Profile; onClose: ()
         <div key={x.key} className="row">
           <span className="ticon"><Icon name={x.icon} size={19} /></span>
           <div className="grow">{x.text}</div>
-          <button className="btn line small" onClick={() => go(x.id)}>Open</button>
+          <button className="btn line small" onClick={() => go(x.to)}>Open</button>
         </div>
-      )) : <div className="list-empty">All clear. Recalls and maintenance due in the next 14 days show up here.</div>}
+      )) : <div className="list-empty">All clear. Recalls, maintenance, expiring documents and upcoming renewals show up here.</div>}
     </Sheet>
   );
 }

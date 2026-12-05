@@ -5,7 +5,7 @@ You need free accounts at **supabase.com**, **vercel.com** and **aistudio.google
 ## 1. Supabase (database, sign-in, file storage)
 
 1. Create a project. Note the **Project URL**, **anon key** and **service_role key** (Settings → API).
-2. SQL editor → run `supabase/migrations/20261204000001_core.sql`, then `20261204000002_storage.sql`.
+2. SQL editor → run every file in `supabase/migrations/` in name order (core, storage, then vault/subscriptions/protocols).
 3. Authentication → URL Configuration → set **Site URL** to your Vercel URL (after step 2), and add it to Redirect URLs.
 4. Optional, for phone sign-in without leaving the app: Authentication → Email Templates → Magic Link, add
    `Your code: {{ .Token }}` to the template.

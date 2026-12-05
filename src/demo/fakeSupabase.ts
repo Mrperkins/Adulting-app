@@ -24,7 +24,7 @@ const addMonths = (iso: string, n: number) => {
 
 const DEFAULTS: Record<string, Row> = {
   tasks: { status: 'open', energy: 'ok', priority: 'normal', essential: false, notes: null, area: null, effort_minutes: null, due_on: null, due_at: null,
-    recurrence: null, completed_at: null, project_id: null, asset_id: null, source: 'manual' },
+    recurrence: null, completed_at: null, project_id: null, asset_id: null, protocol_run_id: null, source: 'manual' },
   commitments: { status: 'locked', shrunk: false, routine_id: null, task_id: null, started_at: null, completed_at: null },
   projects: { status: 'active', progress: 0, resume_note: null, purpose: null },
   routines: { streak: 0, last_done_on: null, cadence: 'weekly', steps: [] },
@@ -35,7 +35,9 @@ const DEFAULTS: Record<string, Row> = {
     next_due_on: null, next_due_odometer: null, interval_value: null, interval_unit: null },
   service_records: { maintenance_item_id: null, odometer: null, vendor: null, cost: null },
   captures: { processed_at: null },
-  asset_documents: { page_count: null, pages: null, extracted_at: null, expires_on: null },
+  asset_documents: { asset_id: null, page_count: null, pages: null, extracted_at: null, expires_on: null, remind_days_before: 30, notes: null, storage_path: null },
+  subscriptions: { status: 'active', remind_days_before: 3, category: null, cancel_url: null, notes: null, cancelled_on: null },
+  protocol_runs: { status: 'active' },
 };
 
 function seed(): Record<string, Row[]> {
@@ -45,7 +47,7 @@ function seed(): Record<string, Row[]> {
       coach_tone: 'direct', gamification: true, calm_motion: false, show_less: false, essential_mode: false, life_packs: [],
       checkin_midday: '12:30:00', checkin_evening: '20:00:00', onboarded: false }],
     tasks: [], commitments: [], projects: [], routines: [], events: [], captures: [], xp_events: [], barrier_logs: [], assets: [],
-    maintenance_items: [], service_records: [], recalls: [], asset_documents: [], push_subscriptions: [],
+    maintenance_items: [], service_records: [], recalls: [], asset_documents: [], push_subscriptions: [], subscriptions: [], protocol_runs: [],
   };
   const task = (o: Row) => db.tasks!.push({ id: uid(), user_id: USER, created_at: nowIso(), updated_at: nowIso(), ...DEFAULTS.tasks, ...o });
   task({ title: 'Pay the electric bill', due_on: addDays(t, 1), essential: true, energy: 'low', effort_minutes: 5, area: 'Finance', recurrence: { freq: 'monthly', interval: 1 } });
@@ -70,6 +72,10 @@ function seed(): Record<string, Row[]> {
     { id: uid(), user_id: USER, occurred_at: new Date(Date.now() - 2 * 864e5).toISOString(), kind: 'missed', barrier: null, reason: 'Too tired after shift', task_title: 'Workout' },
     { id: uid(), user_id: USER, occurred_at: new Date(Date.now() - 9 * 864e5).toISOString(), kind: 'stuck', barrier: 'big', reason: null, task_title: 'Taxes' },
   );
+  db.asset_documents!.push({ id: uid(), user_id: USER, created_at: nowIso(), ...DEFAULTS.asset_documents, kind: 'id', title: 'Driver\'s license', expires_on: addDays(t, 24) },
+    { id: uid(), user_id: USER, created_at: nowIso(), ...DEFAULTS.asset_documents, kind: 'insurance', title: 'Auto insurance card', expires_on: addDays(t, 140) });
+  db.subscriptions!.push({ id: uid(), user_id: USER, created_at: nowIso(), updated_at: nowIso(), ...DEFAULTS.subscriptions, name: 'Streaming', amount: 15.99, cycle: 'monthly', next_renewal: addDays(t, 2) },
+    { id: uid(), user_id: USER, created_at: nowIso(), updated_at: nowIso(), ...DEFAULTS.subscriptions, name: 'Cloud storage', amount: 99.99, cycle: 'yearly', next_renewal: addDays(t, 75) });
   db.xp_events!.push({ id: 1, amount: 625, reason: 'demo start', created_at: nowIso() });
   return db;
 }
@@ -194,8 +200,12 @@ function builder(table: string) {
             if (table === 'commitments' && (payload as Row).for_date && rows.some((c) => c.id !== r.id && c.for_date === (payload as Row).for_date)) {
               throw new PgError('duplicate key value violates unique constraint "commitments_user_id_for_date_key"');
             }
+            const wasCancelled = r.status === 'cancelled';
             Object.assign(r, payload, { updated_at: nowIso() });
             if (table === 'maintenance_items') computeDue(r);
+            if (table === 'protocol_runs' && r.status === 'cancelled' && !wasCancelled) {
+              db.tasks!.filter((t) => t.protocol_run_id === r.id && t.status === 'open').forEach((t) => { t.status = 'dropped'; });
+            }
           }
         } else if (op === 'delete') {
           db[table] = rows.filter((r) => !out.includes(r));
@@ -275,6 +285,7 @@ export const fakeSupabase = {
   storage: {
     from: () => ({
       upload: async (path: string, file: Blob) => { files.set(path, file); return { data: { path }, error: null }; },
+      remove: async (paths: string[]) => { paths.forEach((p) => files.delete(p)); return { data: null, error: null }; },
       download: async (path: string) => (files.has(path) ? { data: files.get(path)!, error: null } : { data: null, error: { message: 'not found' } }),
       createSignedUrl: async (path: string) => (files.has(path)
         ? { data: { signedUrl: URL.createObjectURL(files.get(path)!) }, error: null }
